@@ -10,6 +10,7 @@
     "checking_preamble":"Cool. Let me check it...",
     "preamble_registered":"Congratulations, your preamble is valid and will now be used for your queries.",
     "preamble_invalid":"An empty file with your preamble results in a compilation error. Check your code!",
+    "preamble_timeout":"Preamble validation timed out after %d seconds.",
     "preamble_too_long":"Sorry, I can only accept preambles up to %d characters long.",
     "latex_syntax_error":"Syntax error!",
     "inline_query_too_long":"Syntax error. Your query may be too long!",

@@ -1,6 +1,6 @@
 import pickle as pkl
 from multiprocessing import Lock
-from subprocess import STDOUT, CalledProcessError, check_output
+from subprocess import DEVNULL, STDOUT, CalledProcessError, TimeoutExpired, check_output
 
 from src.LoggingServer import LoggingServer
 from src.ResourceManager import ResourceManager
@@ -9,6 +9,7 @@ from src.ResourceManager import ResourceManager
 class PreambleManager():
 
     logger = LoggingServer.getInstance()
+    PREAMBLE_VALIDATION_TIMEOUT = 60
 
     def __init__(self, resourceManager, preamblesFile="./resources/preambles.pkl"):
         self._resourceManager = resourceManager
@@ -50,14 +51,20 @@ class PreambleManager():
         with open("./build/validate_preamble.tex", "w+") as f:
             f.write(document)
         try:
-            check_output(['xelatex', "-interaction=nonstopmode", "-draftmode",
-                         "-output-directory", "./build", "./build/validate_preamble.tex"], stderr=STDOUT)
+            check_output(['xelatex', "-interaction=nonstopmode", "-no-pdf",
+                         "-halt-on-error", "-output-directory", "./build",
+                         "./build/validate_preamble.tex"], stderr=STDOUT,
+                         stdin=DEVNULL, timeout=self.PREAMBLE_VALIDATION_TIMEOUT)
             return True, ""
         except CalledProcessError as inst:
             with open("./build/validate_preamble.log", "r") as f:
                 msg = self.getError(f.readlines())[:-1]
                 self.logger.debug(msg)
             return False, self._resourceManager.getString("preamble_invalid")+"\n"+msg
+        except TimeoutExpired:
+            msg = self._resourceManager.getString("preamble_timeout") % self.PREAMBLE_VALIDATION_TIMEOUT
+            self.logger.debug(msg)
+            return False, msg
         finally:
             check_output(["rm ./build/validate_preamble.*"],
                          stderr=STDOUT, shell=True)
